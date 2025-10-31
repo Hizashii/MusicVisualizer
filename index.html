@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Music Visualizer</title>
+  <meta name="description" content="Upload a song and see it animated as bars or 3D waves.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <span class="logo">♪</span>
+      <h1>Music Visualizer</h1>
+    </div>
+    <div class="header-actions">
+      <label class="file-input">
+        <input id="fileInput" type="file" accept="audio/*">
+        <span>Upload Audio</span>
+      </label>
+      <button id="playBtn" class="btn" disabled>Play</button>
+      <button id="pauseBtn" class="btn" disabled>Pause</button>
+      <button id="stopBtn" class="btn" disabled>Stop</button>
+      <span id="statusText" class="status-text" aria-live="polite"></span>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <aside class="controls">
+      <div class="control-group">
+        <label for="modeSelect">Mode</label>
+        <select id="modeSelect">
+          <option value="bars">2D Bars</option>
+          <option value="wave3d">3D Wave</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <label for="colorPrimary">Primary Color</label>
+        <input id="colorPrimary" type="color" value="#6EE7F9">
+      </div>
+
+      <div class="control-group">
+        <label for="bgColor">Background</label>
+        <input id="bgColor" type="color" value="#09090B">
+      </div>
+
+      <div class="control-group">
+        <label for="sensitivity">Sensitivity</label>
+        <input id="sensitivity" type="range" min="0.5" max="3" step="0.1" value="1.4">
+      </div>
+
+      <div class="control-group">
+        <label for="smoothing">Smoothing</label>
+        <input id="smoothing" type="range" min="0" max="0.95" step="0.05" value="0.6">
+      </div>
+
+      <div class="control-group">
+        <label for="trail">Trail (2D)</label>
+        <input id="trail" type="range" min="0" max="0.95" step="0.05" value="0.2">
+      </div>
+
+      <div class="control-group">
+        <label for="glow">Glow (3D)</label>
+        <input id="glow" type="range" min="0" max="2" step="0.05" value="0.4">
+      </div>
+
+      <div class="control-group">
+        <label for="fftSize">FFT Size</label>
+        <select id="fftSize">
+          <option>512</option>
+          <option selected>1024</option>
+          <option>2048</option>
+          <option>4096</option>
+          <option>8192</option>
+        </select>
+      </div>
+
+      <div class="control-row">
+        <button id="fullscreenBtn" class="btn secondary">Fullscreen</button>
+        <button id="screenshotBtn" class="btn secondary">Screenshot</button>
+      </div>
+    </aside>
+
+    <section class="stage">
+      <canvas id="canvas2d" class="stage-layer" aria-label="2D Bars Visualizer"></canvas>
+      <div id="threeRoot" class="stage-layer" aria-label="3D Wave Visualizer"></div>
+      <audio id="audioEl" crossorigin="anonymous"></audio>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <span>Three.js is Awesome</span>
+    <a href="https://threejs.org/" target="_blank" rel="noopener"></a>
+  </footer>
+
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>
+
+
