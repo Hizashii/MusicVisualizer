@@ -9,7 +9,7 @@ const els = {
   stopBtn: document.getElementById('stopBtn'),
   modeSelect: document.getElementById('modeSelect'),
   colorPrimary: document.getElementById('colorPrimary'),
-  bgColor: document.getElementById('bgColor'),
+  colorPalette: document.getElementById('colorPalette'),
   sensitivity: document.getElementById('sensitivity'),
   smoothing: document.getElementById('smoothing'),
   fftSize: document.getElementById('fftSize'),
@@ -19,7 +19,9 @@ const els = {
   threeRoot: document.getElementById('threeRoot'),
   audioEl: document.getElementById('audioEl'),
   fullscreenBtn: document.getElementById('fullscreenBtn'),
-  screenshotBtn: document.getElementById('screenshotBtn')
+  screenshotBtn: document.getElementById('screenshotBtn'),
+  modelInput: document.getElementById('modelInput'),
+  removeModelBtn: document.getElementById('removeModelBtn')
 };
 
 const state = {
@@ -41,6 +43,55 @@ function setStatus(text, kind = 'info') {
   const el = document.getElementById('statusText');
   if (!el) return;
   el.textContent = text || '';
+}
+
+function hexToHsl(hex) {
+  const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+  if (!m) return null;
+  const r = parseInt(m[1], 16) / 255, g = parseInt(m[2], 16) / 255, b = parseInt(m[3], 16) / 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b);
+  let h, s, l = (max + min) / 2;
+  if (max === min) { h = s = 0; }
+  else {
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    switch (max) {
+      case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+      case g: h = (b - r) / d + 2; break;
+      default: h = (r - g) / d + 4; break;
+    }
+    h /= 6;
+  }
+  return { h, s, l };
+}
+
+function hslToHex(h, s, l) {
+  const hue2rgb = (p, q, t) => {
+    if (t < 0) t += 1; if (t > 1) t -= 1;
+    if (t < 1/6) return p + (q - p) * 6 * t;
+    if (t < 1/2) return q;
+    if (t < 2/3) return p + (q - p) * (2/3 - t) * 6;
+    return p;
+  };
+  let r, g, b;
+  if (s === 0) { r = g = b = l; }
+  else {
+    const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+    const p = 2 * l - q;
+    r = hue2rgb(p, q, h + 1/3);
+    g = hue2rgb(p, q, h);
+    b = hue2rgb(p, q, h - 1/3);
+  }
+  const toHex = (x) => Math.round(x * 255).toString(16).padStart(2, '0');
+  return `#${toHex(r)}${toHex(g)}${toHex(b)}`.toUpperCase();
+}
+
+function ensureVibrantColor(hex) {
+  const hsl = hexToHsl(hex);
+  if (!hsl) return hex;
+  const s = Math.max(0.65, hsl.s);
+  const l = Math.max(0.45, Math.min(0.7, hsl.l));
+  return hslToHex(hsl.h, s, l);
 }
 
 function fitCanvasToContainer(canvas) {
@@ -90,7 +141,6 @@ function setMode(newMode) {
   els.canvas2d.style.display = isBars ? 'block' : 'none';
   els.threeRoot.style.display = isBars ? 'none' : 'block';
   if (!isBars && state.wave3DVisualizer) {
-    // Ensure Three.js renderer sizes to the now-visible container
     state.wave3DVisualizer.resize();
   }
 }
@@ -168,31 +218,30 @@ function updateConfigFromUI() {
   const sensitivity = parseFloat(els.sensitivity.value);
   const trail = parseFloat(els.trail.value);
   const glow = parseFloat(els.glow.value);
-  if (state.barVisualizer) state.barVisualizer.setOptions({ color: primary, sensitivity, trail });
-  if (state.wave3DVisualizer) state.wave3DVisualizer.setOptions({ color: primary, sensitivity, glow });
-  setBgColor(els.bgColor.value);
+  const safe = ensureVibrantColor(primary);
+  if (safe !== primary) els.colorPrimary.value = safe;
+  if (state.barVisualizer) state.barVisualizer.setOptions({ color: safe, sensitivity, trail });
+  if (state.wave3DVisualizer) state.wave3DVisualizer.setOptions({ color: safe, sensitivity, glow });
+  setBgColor('#09090B');
 }
 
 function initialize() {
-  // Prepare 2D visualizer
   fitCanvasToContainer(els.canvas2d);
   state.barVisualizer = createBarVisualizer(els.canvas2d, {
-    color: els.colorPrimary.value,
+    color: ensureVibrantColor(els.colorPrimary.value),
     sensitivity: parseFloat(els.sensitivity.value),
     trail: parseFloat(els.trail.value)
   });
 
-  // Prepare 3D visualizer
   state.wave3DVisualizer = createWave3DVisualizer(els.threeRoot, {
-    color: els.colorPrimary.value,
+    color: ensureVibrantColor(els.colorPrimary.value),
     sensitivity: parseFloat(els.sensitivity.value),
     glow: parseFloat(els.glow.value)
   });
 
   setMode(els.modeSelect.value);
-  setBgColor(els.bgColor.value);
+  setBgColor('#09090B');
 
-  // Event listeners
   els.fileInput.addEventListener('change', (e) => {
     const file = e.target.files && e.target.files[0];
     if (file) handleFileSelected(file);
@@ -201,10 +250,24 @@ function initialize() {
   els.pauseBtn.addEventListener('click', pause);
   els.stopBtn.addEventListener('click', stop);
   els.modeSelect.addEventListener('change', (e) => setMode(e.target.value));
-  [els.colorPrimary, els.bgColor, els.sensitivity, els.smoothing, els.fftSize, els.trail, els.glow].forEach((input) => {
+  [els.colorPrimary, els.sensitivity, els.smoothing, els.fftSize, els.trail, els.glow].forEach((input) => {
     input.addEventListener('input', updateConfigFromUI);
     input.addEventListener('change', updateConfigFromUI);
   });
+  els.colorPrimary.addEventListener('blur', updateConfigFromUI);
+
+  if (els.colorPalette) {
+    const presets = ['#FF4D6D','#FF8A00','#FFC300','#00D084','#06B6D4','#3B82F6','#8B5CF6','#EC4899'];
+    els.colorPalette.innerHTML = '';
+    presets.forEach((hex) => {
+      const b = document.createElement('button');
+      b.className = 'swatch';
+      b.style.background = hex;
+      b.type = 'button';
+      b.addEventListener('click', () => { els.colorPrimary.value = hex; updateConfigFromUI(); });
+      els.colorPalette.appendChild(b);
+    });
+  }
   window.addEventListener('resize', () => {
     fitCanvasToContainer(els.canvas2d);
     if (state.wave3DVisualizer) state.wave3DVisualizer.resize();
@@ -226,10 +289,33 @@ function initialize() {
     }
   });
 
-  // 3D model loading removed
+  if (els.modelInput) els.modelInput.addEventListener('change', (e) => {
+    const files = e.target.files;
+    if (!files || files.length === 0 || !state.wave3DVisualizer) return;
+    const hasGltf = Array.from(files).some(f => f.name.toLowerCase().endsWith('.gltf'));
+    if (files.length > 1 && hasGltf) {
+      setStatus('Loading GLTF (multi-file)…');
+      state.wave3DVisualizer.loadModelFromFiles(files).then((ok) => {
+        setStatus(ok ? 'Model loaded' : 'Failed to load model (see console)');
+      });
+      return;
+    }
+    const file = files[0];
+    const name = (file.name || '').toLowerCase();
+    const isGlb = name.endsWith('.glb');
+    const isGltf = name.endsWith('.gltf');
+    if (!isGlb && !isGltf) { setStatus('Unsupported model format. Use .glb or .gltf'); return; }
+    if (isGltf) setStatus('This .gltf may require external files. Prefer .glb'); else setStatus('Loading model…');
+    const url = URL.createObjectURL(file);
+    state.wave3DVisualizer.loadModel(url).then((ok) => {
+      setStatus(ok ? 'Model loaded' : 'Failed to load model (see console)');
+    }).finally(() => URL.revokeObjectURL(url));
+  });
+  if (els.removeModelBtn) els.removeModelBtn.addEventListener('click', () => {
+    if (state.wave3DVisualizer) state.wave3DVisualizer.clearModel();
+  });
 }
 
-// Lazy-initialize AudioContext on user gesture
 document.addEventListener('DOMContentLoaded', () => {
   initialize();
 });

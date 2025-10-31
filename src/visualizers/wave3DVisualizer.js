@@ -34,7 +34,6 @@ export function createWave3DVisualizer(rootEl, options = {}) {
   let sensitivity = typeof options.sensitivity === 'number' ? options.sensitivity : 1.4;
   let glow = typeof options.glow === 'number' ? options.glow : 0.4;
 
-  // Circular spectrum bars
   const barCount = 96;
   const radius = 10;
   const barGroup = new THREE.Group();
@@ -56,7 +55,6 @@ export function createWave3DVisualizer(rootEl, options = {}) {
   grid.material.transparent = true;
   scene.add(grid);
 
-  // Custom model container
   const modelGroup = new THREE.Group();
   scene.add(modelGroup);
 
@@ -65,7 +63,6 @@ export function createWave3DVisualizer(rootEl, options = {}) {
 
   const clock = new THREE.Clock();
 
-  // Postprocessing
   let composer;
   let renderPass;
   let bloomPass;
@@ -127,7 +124,6 @@ export function createWave3DVisualizer(rootEl, options = {}) {
     } catch (_) {}
   }
 
-  // initial size
   resize();
 
   async function loadModel(url) {
@@ -158,7 +154,6 @@ export function createWave3DVisualizer(rootEl, options = {}) {
   async function loadModelFromFiles(fileList) {
     try {
       while (modelGroup.children.length) modelGroup.remove(modelGroup.children[0]);
-      // Build a map of name -> blob URL (case-insensitive)
       const files = Array.from(fileList);
       const urlMap = new Map();
       for (const f of files) {
@@ -187,7 +182,6 @@ export function createWave3DVisualizer(rootEl, options = {}) {
       obj.position.sub(center);
       obj.position.y = (size.y * scale) * 0.5;
       modelGroup.add(obj);
-      // Revoke blob URLs
       for (const url of urlMap.values()) URL.revokeObjectURL(url);
       return true;
     } catch (e) {

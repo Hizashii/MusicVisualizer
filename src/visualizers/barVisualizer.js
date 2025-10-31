@@ -4,14 +4,14 @@ export function createBarVisualizer(canvas, options = {}) {
   let height = canvas.height;
   let color = options.color || '#6EE7F9';
   let sensitivity = typeof options.sensitivity === 'number' ? options.sensitivity : 1.4;
-  let trail = typeof options.trail === 'number' ? options.trail : 0.2; // 0..0.95
+  let trail = typeof options.trail === 'number' ? options.trail : 0.2;
   let gradient = null;
   let peaks = new Float32Array(0);
 
   function updateSize() {
     width = canvas.width;
     height = canvas.height;
-    gradient = null; // rebuild gradient on next render
+    gradient = null; 
   }
 
   function getGradient() {
@@ -33,7 +33,6 @@ export function createBarVisualizer(canvas, options = {}) {
 
   function render(freqData) {
     if (canvas.width !== width || canvas.height !== height) updateSize();
-    // Motion trail
     if (trail > 0) {
       ctx.fillStyle = `rgba(0,0,0,${1 - (1 - trail)})`;
       ctx.fillRect(0, 0, width, height);
@@ -55,16 +54,14 @@ export function createBarVisualizer(canvas, options = {}) {
       roundRect(ctx, x, y, Math.max(1, barWidth - 2), barHeight, Math.min(8, barWidth * 0.4));
       ctx.fill();
 
-      // Peak caps with decay
       const peakY = height - Math.max(peaks[i] || 0, barHeight);
-      peaks[i] = Math.max(peaks[i] - 1.5, barHeight); // decay
+      peaks[i] = Math.max(peaks[i] - 1.5, barHeight); 
       ctx.fillStyle = '#FFFFFFAA';
       roundRect(ctx, x, peakY - 3, Math.max(1, barWidth - 2), 3, 2);
       ctx.fillStyle = g;
       ctx.fill();
     }
 
-    // Mirror bars for a pleasing symmetry
     ctx.save();
     ctx.scale(-1, 1);
     for (let i = 0; i < barCount; i++) {

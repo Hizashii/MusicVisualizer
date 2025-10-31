@@ -12,10 +12,8 @@ export function setupAudioGraph() {
 
 export async function loadFileAsAudioBuffer(audioContext, arrayBuffer) {
   if (audioContext.decodeAudioData.length === 1) {
-    // Promise form supported
     return await audioContext.decodeAudioData(arrayBuffer);
   }
-  // Callback fallback (Safari/iOS older versions)
   return await new Promise((resolve, reject) => {
     audioContext.decodeAudioData(
       arrayBuffer,
@@ -28,7 +26,6 @@ export async function loadFileAsAudioBuffer(audioContext, arrayBuffer) {
 export function createSourceFromBuffer(audioContext, buffer) {
   const src = audioContext.createBufferSource();
   src.buffer = buffer;
-  // Do not connect here; caller wires it to analyser/gain.
   return src;
 }
 
